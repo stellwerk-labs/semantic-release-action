@@ -1,0 +1,36 @@
+on: [push]
+
+jobs:
+  lint-commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: cp ./action/default.commitlint.config.mjs commitlint.config.mjs
+      - uses: wagoid/commitlint-github-action@v6
+
+  release:
+    runs-on: ubuntu-latest
+    needs:
+    - lint-commits
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: make build
+      - name: Release
+        uses: ./
+        id: release
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Get version
+        run: echo "The release version was ${{ steps.release.outputs.version }}"
+      - run: ./release/image.sh "${{ secrets.GITHUB_TOKEN }}" "${{ steps.release.outputs.branch }}" "${{ steps.release.outputs.version }}"
+        if: ${{ steps.release.outputs.version != '' }}

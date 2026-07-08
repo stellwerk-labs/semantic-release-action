@@ -1,0 +1,23 @@
+# action.yml
+name: 'Semantic Release'
+description: 'Release your code'
+inputs:
+  token:
+    description: 'GitHub token used to perform the release'
+    required: true
+outputs:
+  branch:
+    description: Current branch name
+  build_time:
+    description: Current build time string
+  version:
+    description: Released version
+  target_environment:
+    description: Target environment for the release
+  stable_release:
+    description: Is the version a stable release or a release candidate
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
+  args:
+  - ${{ inputs.token }}

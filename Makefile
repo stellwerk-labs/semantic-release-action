@@ -1,7 +1,12 @@
+.PHONY: build test test-action
+
 build:
 	docker build -t stellwerk-labs/semantic-release-action .
 
 test:
+	./test/outputs_test.sh
+
+test-action: build
 	docker run --rm -it \
 		-e GITHUB_OUTPUT=/dev/null \
 		-e GITHUB_REF=test \

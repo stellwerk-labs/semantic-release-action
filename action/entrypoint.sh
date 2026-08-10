@@ -1,6 +1,8 @@
 #!/bin/sh -l
 set -eu
 
+. /action/outputs.sh
+
 token="$1"
 if [ -z "$token" ]; then
     echo "No token provided"
@@ -11,10 +13,10 @@ export GITHUB_TOKEN="$token"
 
 branch=${GITHUB_REF##*/}
 echo "Branch: ${branch}"
-echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+write_github_output branch "$branch"
 build_time=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 echo "Build time: ${build_time}"
-echo "build_time=${build_time}" >> "$GITHUB_OUTPUT"
+write_github_output build_time "$build_time"
 
 ## Perform the release
 git config --global --add safe.directory /github/workspace
@@ -27,8 +29,8 @@ fi
 
 /action/node_modules/.bin/semantic-release
 
-## Expose the version as output, default to the current tag, use git sha otherwise
-version=$(git tag --points-at HEAD)
+## Expose the root release version as output, use git sha for requested development deploys.
+version=$(release_version_at_head)
 environment="development"
 stable_release=true
 
@@ -50,10 +52,10 @@ if [ "${version}" = "" ]; then
 fi
 
 echo "Version: ${version}"
-echo "version=${version}" >> "$GITHUB_OUTPUT"
+write_github_output version "$version"
 
 echo "Target environment: ${environment}"
-echo "target_environment=${environment}" >> "$GITHUB_OUTPUT"
+write_github_output target_environment "$environment"
 
 echo "Stable release: ${stable_release}"
-echo "stable_release=${stable_release}" >> "$GITHUB_OUTPUT"
+write_github_output stable_release "$stable_release"

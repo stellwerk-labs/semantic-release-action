@@ -20,7 +20,10 @@ Current build time string
 
 ### `version`
 
-Released version
+Released root semantic version. Tags scoped to a subdirectory or module, such
+as `shared/v2.0.0`, are ignored. If more than one root semantic-version tag
+points at the release commit, the action fails instead of returning an
+ambiguous or multiline output.
 
 ### `target_environment`
 

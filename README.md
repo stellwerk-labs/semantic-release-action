@@ -47,20 +47,33 @@ The docker image is intentionally not pinned to simplify rolling out config chan
 
 ## With commitlint
 
-1. Add your repository under [Manage Actions access](https://github.com/orgs/stellwerk-labs/packages/container/semantic-release-action/settings)
-
-To validate whether your commits are formatted as required, you can use the following action:
+Use the official Commitlint image with a repository-owned `commitlint.config.mjs`.
+This example checks the full commit range for a pull request.
 
 ```yaml
 lint-commits:
+  if: github.event_name == 'pull_request'
   runs-on: ubuntu-latest
+  permissions:
+    contents: read
   steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
       with:
         fetch-depth: 0
-    - run: |
-        echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u $ --password-stdin
-        docker run --pull=always --rm --entrypoint cat \
-          ghcr.io/stellwerk-labs/semantic-release-action /action/default.commitlint.config.mjs > commitlint.config.mjs
-    - uses: wagoid/commitlint-github-action@v6
+        persist-credentials: false
+    - name: Lint commit messages
+      env:
+        COMMIT_BASE: ${{ github.event.pull_request.base.sha }}
+        COMMIT_HEAD: ${{ github.event.pull_request.head.sha }}
+      run: |
+        docker run --rm --network none --read-only --cap-drop ALL \
+          --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+          --mount "type=bind,source=$PWD/.git,target=/checkout,readonly" \
+          --mount "type=bind,source=$PWD/commitlint.config.mjs,target=/config/commitlint.config.mjs,readonly" \
+          --workdir /checkout \
+          docker.io/commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a \
+          --config /config/commitlint.config.mjs --from "$COMMIT_BASE" --to "$COMMIT_HEAD"
 ```
+
+See [this repository's CI](.github/workflows/ci.yml) for push events and
+[the default configuration](action/default.commitlint.config.mjs) for an example policy.
